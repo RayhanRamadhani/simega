@@ -41,11 +41,11 @@
                       </svg>
                       Semua tugas</a></li>
                     <li class="p-3">
-                    <a href="{{ route('chatbot') }}" 
+                    <a href="{{ route('chatbot') }}"
                         class="px-6 py-1 rounded-full shadow-md bg-white border border-blue-500 text-transparent bg-clip-text inline-flex items-center w-fit"
                         style="background-image: linear-gradient(to right, #FF00BF, #067AFF);">
-                        
-                        <svg xmlns="http://www.w3.org/2000/svg" 
+
+                        <svg xmlns="http://www.w3.org/2000/svg"
                             fill="none" viewBox="0 0 24 24" stroke-width="1.5" class="size-6 mr-2">
                         <defs>
                             <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -53,7 +53,7 @@
                             <stop offset="100%" stop-color="#067AFF"/>
                             </linearGradient>
                         </defs>
-                        <path stroke="url(#gradient)" stroke-linecap="round" stroke-linejoin="round" 
+                        <path stroke="url(#gradient)" stroke-linecap="round" stroke-linejoin="round"
                                 d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z" />
                         </svg>
                         Tanya Roki!
@@ -92,21 +92,71 @@
                         </a>
                     </div>
 
-                    @if (Auth::check() && isset($isuserexpired) && isset($isexxpired))
-                        @if ($isuserexpired > $isexxpired)
-                        @endif
-                    @endif
+                    <div class="flex items-center gap-6 mr-6">
+                        <!-- Notifikasi -->
+                        <div class="relative">
+    <button id="notifBtn" class="relative focus:outline-none">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-gray-700" fill="none"
+            viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14V11a6.002
+                6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67
+                6.165 6 8.388 6 11v3c0 .217-.034.427-.095.626L4.5
+                17h5m5 0v1a3 3 0 11-6 0v-1m6 0H9" />
+        </svg>
 
-                    <div class="flex items-center gap-3">
-                        @if($user = Auth::user()->tier === 'PRO')
-                            <button class="border border-blue-500 text-blue-500 px-4 py-1 rounded-lg">{{ Auth::user()->tier }}</button>
-                        @else
-                            <a href="{{ route("payment.process") }}">
-                                <button class="border border-gray-500 text-gray-500 px-4 py-1 rounded-lg">{{ Auth::user()->tier }}</button>
-                            </a>
+        {{-- Cegah error jika variabel belum didefinisikan --}}
+        @if(($notifCount ?? 0) > 0)
+            <span
+                class="absolute -top-2 -right-2 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                {{ $notifCount ?? 0 }}
+            </span>
+        @endif
+    </button>
+
+    <div id="notifDropdown"
+        class="hidden absolute right-0 mt-2 w-64 bg-white border rounded-lg shadow-lg z-50">
+        <div class="p-2 font-semibold border-b">Notifikasi</div>
+
+        @forelse(($notifications ?? []) as $notif)
+            <div class="p-2 hover:bg-gray-100 text-sm">
+                <div class="font-medium text-gray-800">{{ $notif->title }}</div>
+                <div class="text-gray-500 text-xs">
+                    Deadline: {{ \Carbon\Carbon::parse($notif->deadline)->diffForHumans() }}
+                </div>
+            </div>
+        @empty
+            <div class="p-2 text-gray-500 text-sm">Tidak ada notifikasi</div>
+        @endforelse
+    </div>
+</div>
+
+                        <!-- Tombol Tier -->
+                        @if (Auth::check() && isset($isuserexpired) && isset($isexxpired))
+                            @if ($isuserexpired > $isexxpired)
+                            @endif
                         @endif
-                        <a href="/profile"><img src="{{ Auth::user()->photo }}" alt="photo profile" class="w-10 h-10 rounded-full"></a>
+
+                        <div class="flex items-center gap-3">
+                            @if(Auth::user()->tier === 'PRO')
+                                <button class="border border-blue-500 text-blue-500 px-4 py-1 rounded-lg text-sm">
+                                    {{ Auth::user()->tier }}
+                                </button>
+                            @else
+                                <a href="{{ route('payment.process') }}">
+                                    <button class="border border-gray-500 text-gray-500 px-4 py-1 rounded-lg text-sm">
+                                        {{ Auth::user()->tier }}
+                                    </button>
+                                </a>
+                            @endif
+                        </div>
+
+                        <!-- Foto Profil -->
+                        <a href="/profile" class="flex-shrink-0">
+                            <img src="{{ Auth::user()->photo }}" alt="photo profile" class="w-10 h-10 rounded-full border border-gray-300">
+                        </a>
                     </div>
+
                 </div>
             </header>
             <main id="main-container" class="main-container overflow-scroll flex-1 transition-all duration-300 ease-in-out p-5 mt-16">
@@ -120,7 +170,22 @@
         AOS.init();
     </script>
     <script>
-         document.getElementById('dropdownButton').addEventListener('click', function () {
+        document.addEventListener('DOMContentLoaded', function() {
+            const notifBtn = document.getElementById('notifBtn');
+            const notifDropdown = document.getElementById('notifDropdown');
+
+            notifBtn.addEventListener('click', () => {
+                notifDropdown.classList.toggle('hidden');
+            });
+
+            document.addEventListener('click', function(e) {
+                if (!notifBtn.contains(e.target) && !notifDropdown.contains(e.target)) {
+                    notifDropdown.classList.add('hidden');
+                }
+            });
+        });
+
+        document.getElementById('dropdownButton').addEventListener('click', function () {
         document.getElementById('dropdownMenu').classList.toggle('hidden');
         });
 

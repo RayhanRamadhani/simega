@@ -18,6 +18,15 @@ class TaskController extends Controller
         if ($request->route()->getName() == 'dashboard') {
             $user_id = Auth::id();
             $tasks = Task::where('userid', $user_id)->get();
+
+            $notifications = Task::where('userid', $user_id)
+                ->where('status', '!=', 'selesai')
+                ->whereBetween('deadline', [Carbon::now(), Carbon::now()->addDays(3)])
+                ->get();
+
+            // Hitung jumlah notifikasi
+            $notifCount = $notifications->count();
+
             $taskid = $request->input('idtask');
             $listTasks = ListTask::where('idtask', $taskid)->get();
 
@@ -87,7 +96,9 @@ class TaskController extends Controller
                 'totaltugas',
                 'listtugasselesai',
                 'sisalisttugas11',
-                'chartData'
+                'chartData',
+                'notifications',
+                'notifCount'
             ));
         }
 
