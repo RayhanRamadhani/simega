@@ -16,4 +16,16 @@ class Transaction extends Model
         'status',
         'snap_token',
     ];
+    
+    // Tambahkan relasi ke user
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+    
+    // Tambahkan relasi ke package
+    public function package()
+    {
+        return $this->belongsTo(Package::class, 'product_id');
+    }
 }

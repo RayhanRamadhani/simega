@@ -46,140 +46,57 @@ class TaskController extends Controller
                 ->whereBetween('created_at', [$startDate, $endDate])
                 ->get();
 
-            // Setup data chart berdasarkan hari dalam seminggu
             $chartData = [];
-            $dayNames = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-            $dayShort = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-
-            // Ambil awal minggu ini (Senin)
-            $startOfWeek = Carbon::now()->startOfWeek();
-
-            // Inisialisasi array untuk menyimpan data per hari
             for ($i = 0; $i < 7; $i++) {
-                $currentDay = (clone $startOfWeek)->addDays($i);
-                $dayIndex = $currentDay->dayOfWeek - 1; // 0 = Senin, 6 = Minggu
-                if ($dayIndex < 0) $dayIndex = 6; // Koreksi untuk Carbon yang menganggap 0 = Minggu
+                $date = now()->subDays(6 - $i)->format('Y-m-d');
+                $dailyTasks = $tasksLast7Days->where('created_at', '>=', Carbon::parse($date)->startOfDay())
+                    ->where('created_at', '<=', Carbon::parse($date)->endOfDay());
 
-                // Ambil tugas untuk hari ini
-                $dailyTasks = Task::where('userid', $user_id)
-                    ->whereDate('created_at', $currentDay->toDateString())
-                    ->get();
-
-                // Ambil list tugas untuk hari ini
-                $dailyListTasks = ListTask::where('userid', $user_id)
-                    ->whereDate('created_at', $currentDay->toDateString())
-                    ->get();
-
-                // Hitung tugas dan yang selesai
-                $totalTasks = $dailyTasks->count();
-                $completedListTasks = $dailyListTasks->where('isdone', true)->count();
+                $total = $dailyTasks->count();
+                $completed = $dailyTasks->where('isdone', 'true')->count();
+                $remaining = $total - $completed;
 
                 $chartData[] = [
-                    'day' => $dayShort[$dayIndex],
-                    'dayFull' => $dayNames[$dayIndex],
-                    'date' => $currentDay->toDateString(),
-                    'total' => $totalTasks,
-                    'completed' => $completedListTasks
+                    'date' => $date,
+                    'total' => $total,
+                    'completed' => $completed,
+                    'remaining' => $remaining,
                 ];
             }
-
-            $totaltugas = Task::where('userid', $user_id)->count();
-            $totallisttugas = ListTask::where('userid', $user_id)->count();
-            $listtugasselesai = ListTask::where('userid', $user_id)
-                ->where('isdone', true)
-                ->count();
-            $sisalisttugas11 = $totallisttugas - $listtugasselesai;
-            $listtask = ListTask::where('userid', $user_id)->count();
 
             return view('dashboard', compact(
                 'tasks',
                 'totaltugas',
                 'listtugasselesai',
-                'sisalisttugas11',
+                // 'sisalisttugas11',
                 'chartData',
                 'notifications',
-                'notifCount'
+                'notifCount',
+                'sisalisttugas',
             ));
         }
 
         if ($request->route()->getName() == 'priority') {
             $user_id = Auth::id();
-
-            // Ambil hanya tugas prioritas milik user yang sedang login
-            $tasks = Task::where('userid', $user_id)
-                ->where('ispriority', 1)
-                ->get();
+            $tasks = Task::where('ispriority', 1)->get();
 
             $user = User::find($user_id);
             if (is_null($user->email_verified_at)) {
                 return redirect()->route('send-email');
             }
 
-            // Hitung hanya tugas dengan ispriority = true milik user ini
-            $totaltugas = Task::where('userid', $user_id)
-                ->where('ispriority', true)
+            $totaltugas = Task::where('userid', $user_id)->count();
+            $listtugasselesai = Task::where('userid', $user_id)
+                ->where('status', 'completed')
                 ->count();
+            $sisalisttugas = $totaltugas - $listtugasselesai;
 
-            // Dapatkan ID dari semua tugas prioritas milik user
-            $priorityTaskIds = Task::where('userid', $user_id)
-                ->where('ispriority', true)
-                ->pluck('idtask')
-                ->toArray();
-
-            // Hitung total list tugas untuk tugas prioritas user ini
-            $totalListTasksPriority = ListTask::whereIn('idtask', $priorityTaskIds)->count();
-
-            // Hitung list tugas yang selesai untuk tugas prioritas user ini
-            $listtugasselesai = ListTask::whereIn('idtask', $priorityTaskIds)
-                ->where('isdone', true)
-                ->count();
-
-            // Hitung sisa list tugas
-            $sisalisttugas11 = $totalListTasksPriority - $listtugasselesai;
-
-            $chartData = [];
-            $dayNames = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-            $dayShort = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-
-            // Ambil awal minggu ini (Senin)
-            $startOfWeek = Carbon::now()->startOfWeek();
-
-            // Inisialisasi array untuk menyimpan data per hari
-            for ($i = 0; $i < 7; $i++) {
-                $currentDay = (clone $startOfWeek)->addDays($i);
-                $dayIndex = $currentDay->dayOfWeek - 1; // 0 = Senin, 6 = Minggu
-                if ($dayIndex < 0) $dayIndex = 6;
-
-                // Ambil HANYA tugas prioritas milik user untuk hari ini
-                $dailyTasks = Task::where('userid', $user_id)
-                    ->where('ispriority', true)
-                    ->whereDate('created_at', $currentDay->toDateString())
-                    ->get();
-
-                $priorityTaskIds = $dailyTasks->pluck('idtask')->toArray();
-
-                // Ambil list tugas dari tugas prioritas milik user
-                $dailyListTasks = ListTask::whereIn('idtask', $priorityTaskIds)
-                    ->whereDate('created_at', $currentDay->toDateString())
-                    ->get();
-
-                $totalTasks = $dailyTasks->count();
-                $completedListTasks = $dailyListTasks->where('isdone', true)->count();
-
-                $chartData[] = [
-                    'day' => $dayShort[$dayIndex],
-                    'dayFull' => $dayNames[$dayIndex],
-                    'date' => $currentDay->toDateString(),
-                    'total' => $totalTasks,
-                    'completed' => $completedListTasks
-                ];
-            }
-
+            $chartData = [0, 2, 4, 6, 3, 8, $totaltugas];
             return view('priority', compact(
                 'tasks',
                 'totaltugas',
                 'listtugasselesai',
-                'sisalisttugas11',
+                'sisalisttugas',
                 'chartData'
             ));
         }
@@ -191,7 +108,7 @@ class TaskController extends Controller
         $user = Auth::user();
         $taskLimitReached = false;
 
-        if ($user->tier === 'FREE') {
+        if ($user->tier === 'free') {
             $unfinishedCount = Task::where('userid', $user->id)
                 ->where('status', '!=', 'completed')
                 ->count();
@@ -215,7 +132,7 @@ class TaskController extends Controller
         $user = Auth::user();
 
         // Logika pembatasan task untuk user free
-        if ($user->tier === 'FREE') {
+        if ($user->tier === 'free') {
             $unfinishedCount = Task::where('userid', $user->id)
                 ->where('status', '!=', 'completed')
                 ->count();

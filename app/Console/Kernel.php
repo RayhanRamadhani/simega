@@ -25,6 +25,8 @@ class Kernel extends ConsoleKernel
             \App\Models\ChatHistory::cleanupOldChats();
         })->daily();
 
+        // Reset kuota chat setiap hari pukul 00:00
+        $schedule->command('chat:reset-quota')->dailyAt('00:00');
     }
 
     /**

@@ -36,7 +36,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('transaction', TransactionsController::class);
     Route::resource('packages', PackageController::class);
     Route::get('/send-email', function(){
-        \Mail::to(auth()->user()->email)->send(new \App\Mail\SendEmail());
+        \Mail::to(auth()->user()->email)->send(new \App\Mail\SendEmail(auth()->user()));
         return redirect()->route('verify-email')->with('success', 'Kode OTP sudah dikirim, silakan cek email Anda.');})->name('send-email');
     Route::get('/verify-email', function ()
         {
@@ -53,9 +53,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/payment-checkout', [PaymentController::class, 'checkout'])->name('payment.checkout');
     Route::get('/payment-checkout/success/{transaction}', [PaymentController::class, 'success'])->name('payment.checkout.success');
     Route::get('/payment', [PaymentController::class, 'process'])->name('payment.process');
-    Route::get('/payment/details/{transaction}', [PaymentController::class, 'showDetails'])->name('payment.details');
-    Route::get('/payment-checkout', [PaymentController::class, 'checkout'])->name('payment.checkout');
-    Route::get('/payment-checkout/success/{transaction}', [PaymentController::class, 'success'])->name('payment.checkout.success');
     Route::get('/ps', function () {
         return view ('payment-success');
     });

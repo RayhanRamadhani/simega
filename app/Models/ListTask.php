@@ -25,4 +25,10 @@ class ListTask extends Model
     {
         return $this->belongsTo(Task::class, 'idtask');
     }
+    // Di ListTaskController.toggleStatus()
+    public function toggleStatus()
+    {
+        $this->isdone = !$this->isdone; // Field ini tidak didefinisikan
+        $this->save();
+    }
 }

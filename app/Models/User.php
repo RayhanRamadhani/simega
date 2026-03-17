@@ -6,11 +6,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens; // Pastikan ini diimpor
 
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable; // HasApiTokens harus disebutkan di sini
 
     /**
      * The attributes that are mass assignable.
@@ -28,6 +29,10 @@ class User extends Authenticatable
         'email_verified_at',
         'role',
         'address',
+        'tier',            // Tambahkan ini
+        'photo',           // Tambahkan ini
+        'ischatting',      // Tambahkan ini
+        'package_expired_at' // Tambahkan ini
     ];
 
     /**
@@ -49,6 +54,7 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'package_expired_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];

@@ -57,26 +57,26 @@ class ListTaskController extends Controller
         return redirect()->route('task.edit', $request->idtask)->with('success', 'List tugas berhasil ditambahkan.');
     }
 
-    // public function edit($id)
-    // {
-    //     $listTask = ListTask::findOrFail($id);
-    //     return view('list_task.edit', compact('listTask'));
-    // }
+    public function edit($id)
+    {
+        $listTask = ListTask::findOrFail($id);
+        return view('list_task.edit', compact('listTask'));
+    }
 
-    // public function update(Request $request, $id)
-    // {
-    //     $request->validate([
-    //         'listname' => 'required',
-    //         'date' => 'required|date',
-    //         'time' => 'required',
-    //         'description' => 'nullable',
-    //     ]);
+    public function update(Request $request, $id)
+    {
+        $request->validate([
+            'listname' => 'required',
+            'date' => 'required|date',
+            'time' => 'required',
+            'description' => 'nullable',
+        ]);
 
-    //     $listTask = ListTask::findOrFail($id);
-    //     $listTask->update($request->only('listname', 'date', 'time', 'description'));
+        $listTask = ListTask::findOrFail($id);
+        $listTask->update($request->only('listname', 'date', 'time', 'description'));
 
-    //     return redirect('/task')->with('success', 'List Tugas berhasil diperbarui.');
-    // }
+        return redirect('/task')->with('success', 'List Tugas berhasil diperbarui.');
+    }
 
     public function destroy($id)
     {

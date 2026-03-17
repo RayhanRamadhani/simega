@@ -39,13 +39,9 @@ class AuthController extends Controller
             } else if ($user->role === 'user') {
                 if ($user->email_verified_at === null) {
                     return redirect()->route('send-email')->with('error', 'Kode OTP sudah dikirim, silakan cek email Anda.');
-                } else {
-                    $isexxpired = Carbon::now();
-                    if ($user->package_expired_at > $isexxpired) {
-                        $user->tier = 'FREE';
-                        $user->save();
-                    }
-                    return redirect()->intended('/dashboard');
+                } 
+                else {
+                    return redirect()->intended('dashboard');
                 }
             }
         } else {
@@ -59,7 +55,6 @@ class AuthController extends Controller
     {
         Auth::logout();
         $request->session()->invalidate();
-        $request->session()->regenerateToken();
         return redirect('login');
     }
 
@@ -77,14 +72,21 @@ class AuthController extends Controller
             'password' => ['required', 'min:6'],
         ]);
 
-        do {
-            $randomUsername = Str::random(10);
-        } while (User::where('username', $randomUsername)->exists());
+        $combinedName = $request->firstname . $request->lastname;
+        $username = Str::lower(
+            Str::replace(' ', '', $combinedName)
+        ) . random_int(100, 999);
+
+        while (User::where('username', $username)->exists()) {
+            $username = Str::lower(
+                Str::replace(' ', '', $combinedName)
+            ) . random_int(100, 999);
+        }
 
         $user = User::create([
             'firstname' => $request->firstname,
             'lastname' => $request->lastname,
-            'username' => $randomUsername,
+            'username' => $username,
             'email' => $request->email,
             'email_expired_at' => null,
             'password' => Hash::make($request->password),
@@ -122,7 +124,12 @@ class AuthController extends Controller
         $user->otp = null;
         $user->otp_expired_at = null;
         $user->tier = 'FREE';
-        $user->username = strtolower(Auth::user()->firstname . Auth::user()->lastname . random_int(100, 999));
+        
+        $combinedName = Auth::user()->firstname . Auth::user()->lastname;
+        $user->username = Str::lower(
+            Str::replace(' ', '', $combinedName)
+        ) . random_int(100, 999);
+        
         $user->photo = 'images/bb.png';
         $user->save();
         Auth::logout();
@@ -141,7 +148,8 @@ class AuthController extends Controller
         $user->otp_expired_at = Carbon::now()->addMinutes(5);
         $user->save();
 
-        \Mail::to($user->email)->send(new \App\Mail\SendEmail());
+        // Kirim email OTP dengan passing user object
+        \Mail::to($user->email)->send(new \App\Mail\SendEmail($user));
 
         return redirect()->route('verify-email')
             ->with('success', 'Kirim ulang kode OTP berhasil! Cek kode OTP yang baru.');

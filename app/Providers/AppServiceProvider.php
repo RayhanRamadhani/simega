@@ -9,6 +9,11 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
+use Illuminate\Cache\RateLimiter;
+use Illuminate\Support\Facades\RateLimiter as FacadesRateLimiter;
+use Illuminate\Cache\RateLimiting\Limit;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -51,11 +56,60 @@ class AppServiceProvider extends ServiceProvider
                     ->with('isuserexpired', $isuserexpired);
 
                 // Pindahkan logic update tier ke sini (bukan di view)
-                if ($isexxpired > $isuserexpired) {
+                if ($isuserexpired && $isexxpired > $isuserexpired) {
                     $user->tier = 'FREE';
+                    $user->package_expired_at = null;
+                    $user->ischatting = 3;
                     $user->save();
                 }
+                
+                // Reset kuota chat jika sudah berganti hari
+                $this->checkAndResetChatQuota($user);
             }
         });
+
+        FacadesRateLimiter::for('api', function (Request $request) {
+            // Pengguna terautentikasi mendapat limit lebih tinggi
+            if ($request->user()) {
+                // Tier PRO mendapat limit lebih tinggi
+                if ($request->user()->tier === 'PRO') {
+                    return Limit::perMinute(120)->by($request->user()->id);
+                }
+                
+                return Limit::perMinute(60)->by($request->user()->id);
+            }
+            
+            // Limit lebih rendah untuk pengguna tidak terautentikasi (berbasis IP)
+            return Limit::perMinute(10)->by($request->ip());
+        });
+    }
+    
+    /**
+     * Periksa dan reset kuota chat jika perlu
+     */
+    private function checkAndResetChatQuota($user)
+    {
+        if ($user->tier === 'FREE') {
+            // Ambil tanggal terakhir reset
+            $lastReset = DB::table('chat_quota_resets')
+                ->where('user_id', $user->id)
+                ->value('last_reset_date');
+            
+            $today = Carbon::now()->startOfDay();
+            
+            // Jika belum pernah reset atau reset terakhir bukan hari ini
+            if (!$lastReset || Carbon::parse($lastReset)->startOfDay()->lt($today)) {
+                // Reset kuota chat
+                $user->ischatting = 3;
+                $user->save();
+                
+                // Update tanggal reset
+                DB::table('chat_quota_resets')
+                    ->updateOrInsert(
+                        ['user_id' => $user->id],
+                        ['last_reset_date' => $today]
+                    );
+            }
+        }
     }
 }

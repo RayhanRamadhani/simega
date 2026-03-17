@@ -92,6 +92,13 @@
                         </a>
                     </div>
 
+                    @if (Auth::check() && isset($isuserexpired) && isset($isexxpired))
+                        @if ($isexxpired > $isuserexpired)
+                            <div class="bg-yellow-100 px-4 py-2 mb-2 rounded text-sm">
+                                Paket PRO Kamu telah berakhir!
+                            </div>
+                        @endif
+                    @endif
                     <div class="flex items-center gap-6 mr-6">
                         <!-- Notifikasi -->
                         <div class="relative">
@@ -137,24 +144,17 @@
                             @endif
                         @endif
 
-                        <div class="flex items-center gap-3">
-                            @if(Auth::user()->tier === 'PRO')
-                                <button class="border border-blue-500 text-blue-500 px-4 py-1 rounded-lg text-sm">
-                                    {{ Auth::user()->tier }}
-                                </button>
-                            @else
-                                <a href="{{ route('payment.process') }}">
-                                    <button class="border border-gray-500 text-gray-500 px-4 py-1 rounded-lg text-sm">
-                                        {{ Auth::user()->tier }}
-                                    </button>
-                                </a>
-                            @endif
-                        </div>
-
-                        <!-- Foto Profil -->
-                        <a href="/profile" class="flex-shrink-0">
-                            <img src="{{ Auth::user()->photo }}" alt="photo profile" class="w-10 h-10 rounded-full border border-gray-300">
-                        </a>
+                    <div class="flex items-center gap-3">
+                        @if(Auth::user()->role === 'user' && Auth::user()->tier === 'PRO')
+                            <button class="border border-blue-500 text-blue-500 px-4 py-1 rounded-lg">{{ Auth::user()->tier }}</button>
+                        @elseif (Auth::user()->role === 'user' && Auth::user()->tier === 'FREE')
+                            <a href="{{ route("payment.process") }}">
+                                <button class="border border-gray-500 text-gray-500 px-4 py-1 rounded-lg">{{ Auth::user()->tier }}</button>
+                            </a>
+                        @else
+                            <!-- Tampilkan sesuatu untuk admin jika diperlukan -->
+                        @endif
+                        <a href="/profile"><img src="{{ url(Auth::user()->photo) }}" alt="photo profile" class="w-10 h-10 rounded-full"></a>
                     </div>
 
                 </div>

@@ -57,10 +57,10 @@ class PaymentController extends Controller
 
     public function success(Transaction $transaction) {
         $user = Auth::user();
+        $user->package_expired_at = Carbon::now()->addMonth(1);
         $user->tier = 'PRO';
         $transaction->status = 'success';
         $user->ischatting = null;
-        $user->package_expired_at = Carbon::now()->addMonth(1);
         $user->save();
         $transaction->save();
 
