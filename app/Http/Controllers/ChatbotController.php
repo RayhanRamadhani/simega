@@ -73,6 +73,9 @@ class ChatbotController extends Controller
                 "temperature" => 0.9,
                 "maxOutputTokens" => 800,
                 "topP" => 0.95,
+                "thinkingConfig" => [
+                    "thinkingBudget" => 0,
+                ],
             ];
 
             // Gunakan parameter khusus untuk system instruction
@@ -112,12 +115,7 @@ class ChatbotController extends Controller
                 "parts" => [["text" => $apiUserMessage]]
             ];
             
-            // Tambahkan generationConfig
-            $payload["generationConfig"] = [
-                "temperature" => 0.9,
-                "maxOutputTokens" => 800, // Batasi output token
-                "topP" => 0.95,
-            ];
+            // generationConfig sudah diset di atas
             
             \Log::info('Gemini request with history', [
                 'history_count' => count($formattedHistory),
@@ -127,20 +125,36 @@ class ChatbotController extends Controller
             $responseAsString = Http::withHeaders([
                 "Content-Type" => "application/json",
                 "x-goog-api-key" => $apiKey
-            ])->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent', $payload)->body();
+            ])->post("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro-preview:streamGenerateContent?key=$apiKey", $payload)->body();
 
+            // streamGenerateContent mengembalikan array of chunks
             $responseData = json_decode($responseAsString, true);
 
+            // Cek error di level atas atau di chunk pertama
             if (isset($responseData['error'])) {
                 return "Gemini error: " . $responseData['error']['message'];
             }
+            if (isset($responseData[0]['error'])) {
+                return "Gemini error: " . $responseData[0]['error']['message'];
+            }
 
+            // Gabungkan semua teks dari tiap chunk
             $botResponse = "";
-            if (isset($responseData['candidates'][0]['content']['parts'][0]['text'])) {
-                $botResponse = $responseData['candidates'][0]['content']['parts'][0]['text'];
+            $chunks = is_array($responseData) && isset($responseData[0]) ? $responseData : [$responseData];
+            foreach ($chunks as $chunk) {
+                if (isset($chunk['candidates'][0]['content']['parts'])) {
+                    foreach ($chunk['candidates'][0]['content']['parts'] as $part) {
+                        if (isset($part['text'])) {
+                            $botResponse .= $part['text'];
+                        }
+                    }
+                }
+            }
+
+            if ($botResponse !== "") {
                 
                 // Deteksi jika respons mungkin terpotong
-                if (strlen($botResponse) >= 7800 || !preg_match('/[.!?]$/', trim($botResponse))) {
+                if (strlen($botResponse) >= 7800) {
                     $botResponse .= "\n\n*(Respons dipotong karena terlalu panjang)*";
                 }
 
